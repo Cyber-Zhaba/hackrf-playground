@@ -1,0 +1,76 @@
+# .clang-format
+---
+Language: C
+BasedOnStyle: LLVM
+
+# --- Базовые настройки ---
+# Максимальная длина строки (100 символов сейчас стандарт, 80 уже маловато)
+ColumnLimit: 100
+# Ширина отступа (4 пробела - классика для C)
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+
+# --- Выравнивание (Alignment) ---
+# Выравнивать аргументы функций, если они перенесены на новую строку
+AlignAfterOpenBracket: Align
+# Выравнивать последовательные макросы
+AlignConsecutiveMacros: Consecutive
+# Выравнивать присваивания (int a = 1; \n int bbb = 2;)
+AlignConsecutiveAssignments: Consecutive
+# Выравнивать объявления переменных
+AlignConsecutiveDeclarations: Consecutive
+# Выравнивать экранированные переносы строк (backslash)
+AlignEscapedNewlines: Right
+# Выравнивать операнды бинарных и логических операторов
+AlignOperands: Align
+
+# --- Скобки (Braces) ---
+# Стиль переноса скобок. Custom позволяет настроить каждую конструкцию.
+BreakBeforeBraces: Custom
+BraceWrapping:
+  AfterCaseLabel: false
+  AfterClass: false
+  AfterControlStatement: Never # if() { ... }
+  AfterEnum: false
+  AfterFunction: false # hell nah
+  AfterNamespace: false
+  AfterStruct: false # struct foo { ... };
+  AfterUnion: false
+  AfterExternBlock: false
+  BeforeCatch: false
+  BeforeElse: false # } else {
+  SplitEmptyFunction: false
+  SplitEmptyRecord: false
+
+# --- Указатели (Pointers) ---
+# Где ставить звездочку. Right: int *p; Left: int* p; Middle: int * p;
+# В C принято ставить справа: int *p, *q;
+PointerAlignment: Right
+
+# --- Пробелы ---
+# Пробел перед круглыми скобками (if (a), но foo(a))
+SpaceBeforeParens: ControlStatements
+# Пробел внутри пустых круглых скобок
+SpaceInEmptyParentheses: false
+# Пробелы перед квадратными скобками массива (int a[5])
+SpaceBeforeSquareBrackets: false
+# Пробелы при приведении типов: (int) a;
+SpaceAfterCStyleCast: true
+
+# --- Макросы и Препроцессор ---
+# Отступ внутри директив препроцессора (#if \n #define)
+IndentPPDirectives: AfterHash
+
+# --- Сортировка ---
+# Сортировать #include блоки
+IncludeBlocks: Regroup
+IncludeCategories:
+  - Regex: '^<.*\.h>'
+    Priority: 1 # Системные хедеры
+  - Regex: '^".*"'
+    Priority: 2 # Локальные хедеры
+
+# Разрешить перенос длинных строк в комментариях
+ReflowComments: Always
+...

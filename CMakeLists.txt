@@ -24,3 +24,5 @@ target_link_libraries(hackrf_static PUBLIC PkgConfig::LIBUSB)
 ## P1
 add_executable(p1-version src/p1/version.c)
 target_link_libraries(p1-version PRIVATE hackrf_static)
+target_compile_options(p1-version PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion)
+
