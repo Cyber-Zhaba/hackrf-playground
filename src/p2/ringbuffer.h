@@ -14,11 +14,9 @@ struct ringbuffer {
 };
 
 ringbuffer *new_ringbuffer(int n);
-ringbuffer *realloc_ringbuffer(ringbuffer *old_rib);
+int         ringbuffer_size(const ringbuffer *rib);
 
 ringbuffer *push(ringbuffer *rib, int8_t val);
 int8_t      pop(ringbuffer *rib);
-
-bool is_empty(ringbuffer *rib);
 
 #endif // !RINGBUFFER

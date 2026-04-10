@@ -1,7 +1,12 @@
 #include "ringbuffer.h"
 
 #include <assert.h>
+#include <stdbool.h>
 #include <stdlib.h>
+
+int ringbuffer_size(const ringbuffer *rib) { return rib->size; }
+
+static bool is_empty(const ringbuffer *rib) { return rib->size == 0; }
 
 ringbuffer *new_ringbuffer(int n) {
   assert(n > 0);
@@ -17,7 +22,7 @@ ringbuffer *new_ringbuffer(int n) {
   return ptr;
 }
 
-ringbuffer *realloc_ringbuffer(ringbuffer *old_rib) {
+static ringbuffer *realloc_ringbuffer(ringbuffer *old_rib) {
   int         cap = old_rib->cap * 2;
   ringbuffer *rib = new_ringbuffer(cap);
 
@@ -50,5 +55,3 @@ int8_t pop(ringbuffer *rib) {
   rib->head = (rib->head + 1) % rib->cap;
   return last_element;
 }
-
-bool is_empty(ringbuffer *rib) { return rib->size == 0; }

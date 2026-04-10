@@ -10,7 +10,7 @@
 #define NUM_BUF  100000
 #define N        1000
 
-void simple_test() {
+static void simple_test(void) {
   printf("[*] Starring simple test ...\n");
   ringbuffer *rib = new_ringbuffer(4);
 
@@ -26,7 +26,7 @@ void simple_test() {
   printf("[+] Test passed!\n");
 }
 
-void large_test() {
+static void large_test(void) {
   printf("[*] Starring large test ...\n");
   ringbuffer *arr[NUM_BUF];
 
@@ -52,7 +52,7 @@ void large_test() {
   printf("[+] Test passed!\n");
 }
 
-void small_random_test() {
+static void small_random_test(void) {
   printf("[*] Starring small_random test ...\n");
   srand(time(NULL));
 
@@ -74,7 +74,7 @@ void small_random_test() {
   printf("[+] Test passed!\n");
 }
 
-void big_random_test() {
+static void big_random_test(void) {
   printf("[*] Starring big_random test ...\n");
   srand(time(NULL));
 
@@ -91,7 +91,7 @@ void big_random_test() {
         counter++;
       }
 
-      si = rand() % (rib->size + 1);
+      si = rand() % (ringbuffer_size(rib) + 1);
 
       for (int i = 0; i < si; i++) {
         assert(pop(rib) == next);
@@ -105,7 +105,7 @@ void big_random_test() {
   printf("[+] Test passed!\n");
 }
 
-int main() {
+int main(void) {
   simple_test();
   large_test();
   small_random_test();
