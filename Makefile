@@ -1,6 +1,6 @@
 .PHONY: all build format tidy cppcheck
 
-all: format tidy cppcheck build
+all: format cppcheck tidy
 
 build:
 	cmake -B build
@@ -12,7 +12,10 @@ cppcheck:
 format:
 	clang-format -i $(shell find src/p* -name "*.c")
 	clang-format -n $(shell find src/p* -name "*.c")
+	
+	clang-format -i $(shell find src/p* -name "*.h")
+	clang-format -n $(shell find src/p* -name "*.h")
 
-tidy:
-	clang-tidy --fix $(shell find src/p* -name "*.c") --header-filter='^$$' -p build/
+tidy: build
+	clang-tidy $$(find src/p2/* -name "*.c" -o -name "*.h") --header-filter='^$$' -p build/
 
