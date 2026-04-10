@@ -1,6 +1,8 @@
-.PHONY: build, format, tidy, cppcheck
+.PHONY: all build format tidy cppcheck
 
-build: format tidy cppcheck
+all: format tidy cppcheck build
+
+build:
 	cmake -B build
 	cmake --build build
 

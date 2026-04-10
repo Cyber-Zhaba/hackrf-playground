@@ -26,3 +26,6 @@ add_executable(p1-version src/p1/version.c)
 target_link_libraries(p1-version PRIVATE hackrf_static)
 target_compile_options(p1-version PRIVATE -Wall -Wextra -Wpedantic -Werror -Wconversion)
 
+add_executable(meter src/p1/meter.c)
+target_link_libraries(meter PRIVATE hackrf_static)
+
