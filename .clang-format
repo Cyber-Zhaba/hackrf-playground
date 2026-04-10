@@ -7,8 +7,8 @@ BasedOnStyle: LLVM
 # Максимальная длина строки (100 символов сейчас стандарт, 80 уже маловато)
 ColumnLimit: 100
 # Ширина отступа (4 пробела - классика для C)
-IndentWidth: 4
-TabWidth: 4
+IndentWidth: 2
+TabWidth: 2
 UseTab: Never
 
 # --- Выравнивание (Alignment) ---
