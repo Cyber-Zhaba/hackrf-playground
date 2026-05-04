@@ -34,7 +34,7 @@ add_executable(meter src/p1/meter.c)
 target_link_libraries(meter PRIVATE hackrf_static)
 
 ## P2
-add_executable(stream-saver src/p2/stream-saver.c)
+add_executable(stream-saver src/p2/stream-saver.c src/p2/ringbuffer.c)
 target_link_libraries(stream-saver PRIVATE hackrf_static)
 target_include_directories(stream-saver PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/src/p2

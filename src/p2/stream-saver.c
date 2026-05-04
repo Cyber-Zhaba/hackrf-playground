@@ -3,43 +3,87 @@
 #include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "../hackrf/hackrf.h"
 #include "ringbuffer.h"
 
-_Atomic int do_exit = 0;
-ringbuffer *rib     = new_ringbuffer(4);
+#define BUFFER_SIZE    (10 * 1024 * 1024)
+#define RECORD_SECONDS 5
+#define FREQ           433000000
+#define SAMPLE_RATE    10000000
+#define LNA_GAIN       16
+#define VGA_GAIN       20
 
-static void signal_handler(int sig) { atomic_store(&do_exit, 1); }
+_Atomic int  do_exit = 0;
+ringbuffer  *rib     = NULL;
+static FILE *outfile = NULL;
+
+static void signal_handler(int sig) {
+  (void) sig;
+  atomic_store(&do_exit, 1);
+}
 
 static int rx_callback(hackrf_transfer *transfer) {
-  // Process received samples in transfer->buffer
+  int len   = transfer->valid_length;
+  int avail = ringbuffer_available_to_write(rib);
 
-  // buffer contains I1 Q1 I2 Q2
-  // синфазная и квадратурные составляющие сигнала
-  // s(t) = A_1(t)cos(w_0t) - A_2(t)sin(w_0t)
-  //               I               Q
-
-  for (int i = 0; i < transfer->valid_length; i += 2) {
-    int I = transfer->buffer[i];
-    int Q = transfer->buffer[i + 1];
-    rib   = push(rib, I);
-    rib   = push(rib, Q);
+  while (avail < len) {
+    usleep(1000);
+    avail = ringbuffer_available_to_write(rib);
+    if (atomic_load(&do_exit)) {
+      return 1;
+    }
   }
 
-  if (atomic_load(&do_exit)) {
-    return 1; // Stop transfers
+  int     write_avail = 0;
+  int8_t *dst         = ringbuffer_write_ptr(rib, &write_avail);
+
+  if (dst == NULL || write_avail < len) {
+    return 0;
   }
+
+  memcpy(dst, transfer->buffer, len);
+  ringbuffer_advance_write(rib, len);
+
   return 0;
 }
 
 static void *thread_out(void *arg) {
+  (void) arg;
   while (!atomic_load(&do_exit)) {
-    if (rib->size > 0) {
-      int8_t val = pop(rib);
+    int avail = ringbuffer_available_to_read(rib);
+    if (avail > 0) {
+      int           read_len = 0;
+      const int8_t *ptr      = ringbuffer_read_ptr(rib, &read_len);
+      if (read_len > 0) {
+        if (fwrite(ptr, 1, read_len, outfile) == read_len) {
+          ringbuffer_advance_read(rib, read_len);
+        }
+      }
     }
   }
+
+  int avail = ringbuffer_available_to_read(rib);
+  while (avail > 0) {
+    int           read_len = 0;
+    const int8_t *ptr      = ringbuffer_read_ptr(rib, &read_len);
+    if (read_len > 0) {
+      if (fwrite(ptr, 1, read_len, outfile) == read_len) {
+        ringbuffer_advance_read(rib, read_len);
+      }
+      avail -= read_len;
+    }
+  }
+
+  return NULL;
+}
+
+static void *thread_timer(void *arg) {
+  (void) arg;
+  sleep(RECORD_SECONDS);
+  atomic_store(&do_exit, 1);
   return NULL;
 }
 
@@ -47,16 +91,22 @@ int main() {
   hackrf_device *device = NULL;
   int            result;
 
-  signal(SIGINT, signal_handler);
+  (void) signal(SIGINT, signal_handler);
 
-  // Initialize library
+  outfile = fopen("capture.bin", "wb");
+  if (!outfile) {
+    perror("fopen");
+    return EXIT_FAILURE;
+  }
+
+  rib = new_ringbuffer(BUFFER_SIZE);
+
   result = hackrf_init();
   if (result != HACKRF_SUCCESS) {
     printf("hackrf_init() failed: %s (%d)\n", hackrf_error_name(result), result);
     return EXIT_FAILURE;
   }
 
-  // Open device
   result = hackrf_open(&device);
   if (result != HACKRF_SUCCESS) {
     printf("hackrf_open() failed: %s (%d)\n", hackrf_error_name(result), result);
@@ -64,13 +114,11 @@ int main() {
     return EXIT_FAILURE;
   }
 
-  // Configure device
-  hackrf_set_freq(device, 433000000);       // 433 MHz
-  hackrf_set_sample_rate(device, 10000000); // 10 MHz
-  hackrf_set_lna_gain(device, 16);          // 16 dB
-  hackrf_set_vga_gain(device, 20);          // 20 dB
+  hackrf_set_freq(device, FREQ);
+  hackrf_set_sample_rate(device, SAMPLE_RATE);
+  hackrf_set_lna_gain(device, LNA_GAIN);
+  hackrf_set_vga_gain(device, VGA_GAIN);
 
-  // Start receiving
   result = hackrf_start_rx(device, rx_callback, NULL);
   if (result != HACKRF_SUCCESS) {
     printf("hackrf_start_rx() failed: %s (%d)\n", hackrf_error_name(result), result);
@@ -79,17 +127,25 @@ int main() {
     return EXIT_FAILURE;
   }
 
-  // Wait until Ctrl-C is pressed
-  while (!atomic_load(&do_exit)) {
-    sleep(1);
-  }
+  pthread_t tid_out;
+  pthread_t tid_timer;
+  pthread_create(&tid_out, NULL, thread_out, NULL);
+  pthread_create(&tid_timer, NULL, thread_timer, NULL);
 
-  // Stop receiving
+  pthread_join(tid_out, NULL);
+  pthread_join(tid_timer, NULL);
+
   hackrf_stop_rx(device);
-
-  // Close device and exit library
   hackrf_close(device);
   hackrf_exit();
+
+  free(rib);
+
+  if (outfile != NULL) {
+    if (fclose(outfile) != 0) {
+      perror("fclose");
+    }
+  }
 
   return EXIT_SUCCESS;
 }
